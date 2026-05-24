@@ -30,12 +30,17 @@ fi
 
 # 3. Pull latest changes
 if git remote | grep -q "origin"; then
-    echo -e "${BLUE}📥 Pulling latest changes from GitHub...${RESET}"
-    if git pull origin main --rebase; then
-        echo -e "${GREEN}✅ Local repository is up-to-date with remote.${RESET}"
+    # Check if the remote main branch exists yet
+    if git ls-remote --heads origin main | grep -q "main"; then
+        echo -e "${BLUE}📥 Pulling latest changes from GitHub...${RESET}"
+        if git pull origin main --rebase; then
+            echo -e "${GREEN}✅ Local repository is up-to-date with remote.${RESET}"
+        else
+            echo -e "${RED}❌ Error pulling changes. Please resolve conflicts manually.${RESET}"
+            exit 1
+        fi
     else
-        echo -e "${RED}❌ Error pulling changes. Please resolve conflicts manually.${RESET}"
-        exit 1
+        echo -e "${YELLOW}ℹ️  Remote 'main' branch does not exist yet. Skipping pull for initial push.${RESET}"
     fi
 fi
 
