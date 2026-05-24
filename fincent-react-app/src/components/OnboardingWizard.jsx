@@ -631,14 +631,14 @@ export default function OnboardingWizard() {
                     );
                   })}
                 </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '24px' }}>
-                  <button className="btn btn-primary" onClick={() => setCurrentStep(3)} style={{ padding: '10px 24px', fontWeight: '600' }}>
-                    Continue to Scope →
-                  </button>
-                </div>
               </div>
 
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '32px' }}>
+              <button className="btn btn-primary" onClick={() => setCurrentStep(3)} style={{ padding: '12px 32px', fontWeight: '600' }}>
+                Continue to Scope →
+              </button>
             </div>
           </div>
         )}
