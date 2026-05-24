@@ -1,0 +1,89 @@
+#!/bin/bash
+
+# Fincent GitHub Synchronization Helper
+# This script automates pulling latest changes, staging additions, committing, and pushing.
+
+# Text styling
+BOLD="\033[1m"
+GREEN="\033[32m"
+BLUE="\033[34m"
+YELLOW="\033[33m"
+RED="\033[31m"
+RESET="\033[0m"
+
+echo -e "${BLUE}${BOLD}🔄 Fincent Git Synchronizer${RESET}"
+echo -e "----------------------------------"
+
+# 1. Check if git is initialized
+if [ ! -d .git ]; then
+    echo -e "${RED}❌ Error: Not a git repository. Please initialize git first.${RESET}"
+    exit 1
+fi
+
+# 2. Check if a remote origin is configured
+if ! git remote | grep -q "origin"; then
+    echo -e "${YELLOW}⚠️  Warning: No remote 'origin' configured yet.${RESET}"
+    echo -e "Once you have linked your GitHub repository, this script will be able to push and pull."
+    echo -e "To link a remote repository, run:"
+    echo -e "  ${BOLD}git remote add origin git@github.com:yourusername/your-repo.git${RESET}\n"
+fi
+
+# 3. Pull latest changes
+if git remote | grep -q "origin"; then
+    echo -e "${BLUE}📥 Pulling latest changes from GitHub...${RESET}"
+    if git pull origin main --rebase; then
+        echo -e "${GREEN}✅ Local repository is up-to-date with remote.${RESET}"
+    else
+        echo -e "${RED}❌ Error pulling changes. Please resolve conflicts manually.${RESET}"
+        exit 1
+    fi
+fi
+
+# 4. Check for modifications
+if git diff --quiet && git diff --cached --quiet; then
+    # No modifications found
+    # Check if there are untracked files
+    if [ -z "$(git ls-files --others --exclude-standard)" ]; then
+        echo -e "${GREEN}✨ No local changes to commit or push.${RESET}"
+        exit 0
+    fi
+fi
+
+# Show status of changes
+echo -e "\n${BOLD}Local Changes Detected:${RESET}"
+git status -s
+
+# 5. Get commit message
+COMMIT_MSG="$1"
+if [ -z "$COMMIT_MSG" ]; then
+    echo -e -n "\n${BOLD}📝 Enter commit message [Auto-Sync]: ${RESET}"
+    read -r COMMIT_MSG
+    if [ -z "$COMMIT_MSG" ]; then
+        COMMIT_MSG="Sync at $(date '+%Y-%m-%d %H:%M:%S')"
+    fi
+fi
+
+# 6. Stage and commit changes
+echo -e "\n${BLUE}💾 Staging changes...${RESET}"
+git add .
+
+echo -e "${BLUE}💾 Committing changes...${RESET}"
+if git commit -m "$COMMIT_MSG"; then
+    echo -e "${GREEN}✅ Changes committed successfully: \"$COMMIT_MSG\"${RESET}"
+else
+    echo -e "${RED}❌ Failed to commit changes.${RESET}"
+    exit 1
+fi
+
+# 7. Push to GitHub
+if git remote | grep -q "origin"; then
+    echo -e "\n${BLUE}📤 Pushing changes to GitHub...${RESET}"
+    if git push origin main; then
+        echo -e "${GREEN}🚀 Perfect! Projects are in sync with GitHub!${RESET}"
+    else
+        echo -e "${RED}❌ Push failed. Please check your network or GitHub permissions.${RESET}"
+        exit 1
+    fi
+else
+    echo -e "\n${YELLOW}ℹ️  Changes committed locally. Configure a remote 'origin' to push to GitHub.${RESET}"
+fi
