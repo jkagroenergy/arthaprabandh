@@ -724,5 +724,32 @@ tr:hover td { background: var(--surface2); }
   }
 }
 
+/* ── RESPONSIVE HEADER STYLES ── */
+.mobile-hide {
+  display: inline;
+}
+
+.header .logo {
+  width: var(--sidebar-w);
+}
+
+@media (max-width: 768px) {
+  .mobile-hide {
+    display: none !important;
+  }
+  .header-right {
+    gap: 8px !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  .header .logo {
+    width: auto !important;
+    border-right: none !important;
+    padding: 0 12px !important;
+  }
+}
+
+
 
 

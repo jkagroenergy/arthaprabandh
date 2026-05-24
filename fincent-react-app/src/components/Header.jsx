@@ -84,7 +84,7 @@ export default function Header() {
   return (
     <header className="header" style={{ borderBottom: '1px solid var(--border)' }}>
       <div className="header-left">
-        <div className="logo" style={{ cursor: 'pointer', width: 'var(--sidebar-w)' }} onClick={() => setActivePage('dashboard')}>
+        <div className="logo" style={{ cursor: 'pointer' }} onClick={() => setActivePage('dashboard')}>
           <div className="logo-mark">
             <svg viewBox="0 0 16 16">
               <path d="M8 1a7 7 0 100 14A7 7 0 008 1zm.75 3.75v3.5l2 2a.75.75 0 11-1.06 1.06l-2.22-2.22A.75.75 0 017.25 8.5v-3.75a.75.75 0 011.5 0z"/>
