@@ -365,7 +365,7 @@ export default function OnboardingWizard() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '40px', alignItems: 'start' }}>
+            <div className="family-grid">
               
               {/* Left Side: Expandable Section Forms */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -758,9 +758,9 @@ export default function OnboardingWizard() {
             </div>
 
             {/* Tree Summary Box */}
-            <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '16px', padding: '32px', marginBottom: '32px', boxShadow: 'var(--shadow)', position: 'relative' }}>
+            <div className="tree-card-box">
               
-              <div style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
+              <div className="tree-container">
                 
                 {/* 1. Family Joint Entity Parent (Root) */}
                 <div style={{
@@ -785,27 +785,10 @@ export default function OnboardingWizard() {
                 </div>
 
                 {/* Vertical Tree Connector Line */}
-                <div style={{
-                  position: 'absolute',
-                  left: '50%',
-                  top: '56px',
-                  bottom: '12px',
-                  width: '2px',
-                  background: 'linear-gradient(to bottom, var(--info) 0%, var(--border2) 100%)',
-                  transform: 'translateX(-50%)',
-                  zIndex: 1
-                }} />
+                <div className="tree-vertical-line" />
 
                 {/* Sub-Entities list */}
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '16px',
-                  marginTop: '10px',
-                  paddingLeft: '50%', // Right-hand side branches
-                  position: 'relative',
-                  zIndex: 2
-                }}>
+                <div className="tree-branches">
                   
                   {/* Self Entity Node */}
                   <div style={{ position: 'relative', paddingLeft: '24px', minHeight: '60px', display: 'flex', alignItems: 'center' }}>

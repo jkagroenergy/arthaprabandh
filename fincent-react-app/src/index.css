@@ -653,4 +653,76 @@ tr:hover td { background: var(--surface2); }
   transform: translateX(-50%) translateY(0);
 }
 
+/* ── RESPONSIVE ONBOARDING WIZARD STYLES ── */
+.family-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.tree-card-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  margin-bottom: 32px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.tree-container {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.tree-vertical-line {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  bottom: 12px;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--info) 0%, var(--border2) 100%);
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.tree-branches {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 10px;
+  padding-left: 50%;
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 820px) {
+  .family-grid {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tree-vertical-line {
+    left: 22px;
+    transform: none;
+  }
+  .tree-branches {
+    padding-left: 24px;
+  }
+  .tree-card-box {
+    padding: 24px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tree-card-box {
+    padding: 20px 10px;
+  }
+}
+
+
 
