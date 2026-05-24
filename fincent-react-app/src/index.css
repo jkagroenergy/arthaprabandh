@@ -750,6 +750,14 @@ tr:hover td { background: var(--surface2); }
   }
 }
 
+/* Hide Grid View Button on Mobile Devices */
+@media (max-width: 768px) {
+  .view-toggle-btn-grid {
+    display: none !important;
+  }
+}
+
+
 
 
 

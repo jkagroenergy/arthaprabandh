@@ -24,6 +24,7 @@ export default function ViewToggler({
         return (
           <button 
             key={opt.id}
+            className={opt.id === 'grid' ? 'view-toggle-btn-grid' : ''}
             onClick={() => {
               if (opt.id === 'grid') {
                 // If it is assets/liabilities, map them to assets/liabilities, else use activePage
