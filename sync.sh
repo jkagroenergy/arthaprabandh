@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Fincent GitHub Synchronization Helper
+# ArthaPrabandha GitHub Synchronization Helper
 # This script automates staging, committing, pulling latest changes, and pushing.
 
 # Text styling
@@ -11,7 +11,7 @@ YELLOW="\033[33m"
 RED="\033[31m"
 RESET="\033[0m"
 
-echo -e "${BLUE}${BOLD}🔄 Fincent Git Synchronizer${RESET}"
+echo -e "${BLUE}${BOLD}🔄 ArthaPrabandha Git Synchronizer${RESET}"
 echo -e "----------------------------------"
 
 # 1. Check if git is initialized

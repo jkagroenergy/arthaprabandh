@@ -1,0 +1,259 @@
+# ArthaPrabandha Full-Stack Implementation Agent Master Prompt
+
+You are an expert full-stack developer agent. Your task is to implement and enhance the personal finance CFO application "ArthaPrabandha" by aligning the React frontend and Java backend codebases to satisfy the following database rules and functional flow specifications.
+
+---
+
+## Core Database Architecture Rules
+1. Parent-Tenant Schema Split: 
+   - A single Parent Schema handles global lookup maps (user profiles, active status, billing details) and Centralized Security Audit logs (login logs, registration logs, schema updates).
+   - Dynamic Tenant Schema: Active accounts trigger dynamic schema provisioning (e.g., namespace `tenant_<user_id>`). Upon activation, run 'generate-user-schema.sql' to build user-specific ledger tables (bank, investments, taxes).
+2. Encryption at Rest & Flight:
+   - Encrypt tenant schema data at rest using AES-256 keys. Decrypt records on-the-fly during read requests inside the authenticated session context.
+3. Dual-JSON Column Replication Model:
+   - Every operational database table in the tenant schema must contain two JSON/TEXT columns:
+     * `record_payload_encrypted` (AES-256 encrypted using user-session keys).
+     * `record_payload_unencrypted` (Plaintext JSON for indexing and search optimization).
+   - Write operations (INSERT, UPDATE, DELETE) must populate/update both columns atomically within a transaction block.
+
+---
+
+## Flow Specifications & Tasks
+
+### REQ-001: User Signup (Registration)
+* Scenarios:
+  - 1. Valid User Signup:
+       o Action: User enters correct Name, Email, Mobile Number, DOB, Password, selects Purpose and Plan, and clicks 'Create Account'.
+       o Expected Result:
+         - DOB field automatically formats to DD/MM/YYYY by inserting slashes during input.
+         - User record is created in Parent System Schema with status 'pending_activation'.
+         - A secure, single-use activation token is generated and emailed to the user.
+         - UI displays success toast: 'Check email to activate your account.'
+  - 2. Pre-selected Subscription Tier:
+       o Action: User clicks 'Choose Gold' on the pricing card.
+       o Expected Result:
+         - Registration modal opens with the Subscription Plan dropdown pre-selected to 'Gold'.
+  - 3. Duplicate Email Signup:
+       o Action: User inputs an email already registered in the system.
+       o Expected Result:
+         - Database blocks registration, returning 409 Conflict.
+         - Signup modal displays error: 'An account with this email address already exists. Please login instead.'
+  - 4. Underage Registration:
+       o Action: User inputs a DOB indicating age under 18 (e.g. 15/08/2012).
+       o Expected Result:
+         - Blocks form submission and shows: 'You must be 18 years or older to register.'
+  - 5. Weak Password:
+       o Action: User enters password of length under 8 characters.
+       o Expected Result:
+         - Password strength progress bar shows Score 0 (Too Short, Red) and blocks the submit button.
+* React Frontend Tasks:
+  - Add validation regex checking for DOB (DD/MM/YYYY auto-slashes) and Mobile Number in Landing.jsx.
+  - Implement dynamic password strength progress bar (Red/Yellow/Green indicators).
+  - Connect form submission to dispatch POST /api/auth/register, showing success toasts or validation error states.
+* Java Backend Tasks:
+  - Create /api/auth/register controller mapping fields to Parent Schema.
+  - Implement JSR-303 validations ensuring valid email patterns and age constraints (>= 18).
+  - Integrate BCryptPasswordEncoder to encrypt password fields before storage.
+
+### REQ-002: Account Activation & Provisioning
+* Scenarios:
+  - 1. Valid Account Activation:
+       o Action: User clicks activation URL link from email.
+       o Expected Result:
+         - Account status in parent system schema changes to 'active'.
+         - Central security audit log records successful verification.
+         - Isolated database schema for tenant is dynamically created (e.g. tenant_user_123).
+         - Executes 'generate-user-schema.sql' to build user tables.
+         - Redirects user to Login page showing success: 'Account activated successfully.'
+  - 2. Expired Activation Link:
+       o Action: User clicks link after 1 hour token expiration.
+       o Expected Result:
+         - Server rejects token.
+         - UI displays warning: 'Link expired. Click here to request a new activation link.'
+  - 3. Provisioning Database Timeout:
+       o Action: DB timeout occurs during dynamic schema setup.
+       o Expected Result:
+         - Drops the incomplete user schema.
+         - User status in parent resets to 'activation_failed'.
+         - UI shows: 'Activation failed. Please retry.'
+* React Frontend Tasks:
+  - Build /activate route page capturing token and showing progress loader.
+  - Handle success/failure redirections.
+* Java Backend Tasks:
+  - Implement GET /api/auth/activate to parse tokens.
+  - Build SchemaProvisioningService using dynamic JDBC commands (CREATE SCHEMA).
+  - Read generate-user-schema.sql file and run scripts on the schema.
+  - Implement transaction rollback on provisioning failure.
+
+### REQ-003: User Login
+* Scenarios:
+  - 1. Valid Email and Password Login:
+       o Action: User enters correct credentials and clicks 'Sign In'.
+       o Expected Result:
+         - System generates a secure session token (JWT stored as an HttpOnly cookie).
+         - Parent system schema verifies the user's active status and logs the audit event.
+         - User is redirected to Dashboard (Dashboard.jsx) if onboarding is complete, or Onboarding Wizard (OnboardingWizard.jsx) if onboarding is incomplete.
+  - 2. Instant Demo Access:
+       o Action: User clicks 'Instant Demo Access (No Password)'.
+       o Expected Result:
+         - Configures mock session tokens, bypassing auth checks, and redirects to Dashboard.
+  - 3. Brute-Force Lockout:
+       o Action: User inputs incorrect password 5 times consecutively.
+       o Expected Result:
+         - Parent system schema logs lock flag.
+         - Account locked for 15 minutes, blocking further sign-in attempts.
+         - UI displays: 'Account locked for 15 minutes.'
+* React Frontend Tasks:
+  - Refactor Login modal in Landing.jsx to connect with Java authentication endpoints.
+  - Add state variables loggedIn, activePage, onboardingComplete in AppContext.
+  - Implement eye-toggle password mask/unmask icon component.
+* Java Backend Tasks:
+  - Set up Spring Security Filter chains validating JWT tokens.
+  - Create /api/auth/login endpoints returning secure cookies.
+  - Integrate brute force checks and login audit log writing.
+
+### REQ-004: Password Recovery (Forgot Password)
+* Scenarios:
+  - 1. Password Reset Request:
+       o Action: User submits registered email address inside form.
+       o Expected Result:
+         - Generates secure recovery token, sends reset URL to email, and displays success toast.
+  - 2. Reset Password Submission:
+       o Action: User enters matching complex new passwords and submits.
+       o Expected Result:
+         - Updates hashed password, invalidates previous session tokens, and redirects to Login.
+  - 3. Unregistered Email:
+       o Action: User requests reset for unregistered email.
+       o Expected Result:
+         - UI displays identical success text to prevent email harvesting.
+* React Frontend Tasks:
+  - Add forgot password modal hooks in Landing.jsx.
+  - Build /reset-password route view verifying matching inputs.
+* Java Backend Tasks:
+  - Write /api/auth/forgot-password and /api/auth/reset-password endpoints.
+  - Build single-use reset token generator with 1-hour expiry.
+
+### REQ-005 & REQ-006: Onboarding Setup Wizard
+* Scenarios:
+  - 1. Register Family Member:
+       o Action: User adds Spouse/Parent/Child, filling Name, DOB, optional PAN.
+       o Expected Result:
+         - DOB formats auto-slashes.
+         - PAN pattern validated.
+         - Details display in member card list showing auto-calculated initials.
+  - 2. Scope & HUF Setup:
+       o Action: Selects checkboxes on Step 3 for active scopes, checks HUF Opt-in on Step 4, inputs HUF details, and submits.
+       o Expected Result:
+         - Saves profiles, auto-creates Consolidated FJ profile, sets onboardingComplete to true, redirects to Dashboard.
+* React Frontend Tasks:
+  - Build OnboardingWizard.jsx view steps 1 to 4.
+  - Implement family details form inputs, Karta selector, scope checks, and HUF configurations.
+* Java Backend Tasks:
+  - Write POST /api/onboarding/complete.
+  - Implement PAN regex check ('^[A-Z]{5}[0-9]{4}[A-Z]{1}$') and build Consolidated FJ records.
+
+### REQ-007 & REQ-008: Dashboard & Ledger Loggers
+* Scenarios:
+  - 1. Snapshot totals:
+       o Action: Dashboard page loads.
+       o Expected Result:
+         - Dynamically calculates Net Worth, Assets, Liabilities, and Surplus.
+         - Donut chart renders segments (Equity, Debt, Real Estate, Gold).
+         - Profile switch changes active data.
+  - 2. Ledger Submissions:
+       o Action: User inserts FD, bank, or loan records.
+       o Expected Result:
+         - Commits record to user tenant database, encrypts payload, and updates graphs.
+* React Frontend Tasks:
+  - Bind Dashboard.jsx stats to AppContext records.
+  - Build BankTab, AssetTab, ExpenseTab, IncomeTab, InsuranceTab, and LiabilityTab.
+  - Configure CommonAddModal.jsx inputs mapping ledger fields.
+* Java Backend Tasks:
+  - Write GET /api/dashboard/summary executing aggregate query joins.
+  - Build REST CRUD controllers /api/finances writing double JSON columns (encrypted and unencrypted payload versions).
+
+### REQ-009 & REQ-010: Goal Mapper, EPF & NPS Tracker
+* Scenarios:
+  - 1. Goal Mapper checkbox binding:
+       o Action: User links assets to goals in Mapper tab.
+       o Expected Result:
+         - Mappings save, and goal funding progress bar updates in real-time.
+  - 2. EPF/NPS setup:
+       o Action: User enters UAN, EPF balance, NPS PRAN, Tier 1/2 balances.
+       o Expected Result:
+         - UAN/PRAN length check verified, details saved, and totals factor into retirement planning.
+* React Frontend Tasks:
+  - Build GoalsAndInvestments.jsx tabs.
+  - Implement check list mappings inside Goal Mapper.
+  - Integrate EPF & NPS configuration setup cards.
+* Java Backend Tasks:
+  - Build /api/goals, /api/goals/map, /api/retirement/epf, and /api/retirement/nps.
+  - Add PRAN/UAN length checks (must be exactly 12 digits).
+
+### REQ-011 & REQ-012: Budget, Emergency Cover & Loan Simulators
+* Scenarios:
+  - 1. 50/30/20 Budget check:
+       o Action: Page loads.
+       o Expected Result:
+         - Calculates Needs, Wants, Savings against income and shows progress ratios.
+  - 2. Sliders adjustment:
+       o Action: Adjusts emergency months, prepayments, or Scenario SIP rate.
+       o Expected Result:
+         - tenure/interest savings or future compound corpus recalculates instantly.
+* React Frontend Tasks:
+  - Build 50/30/20 Budget tab in Planning.jsx.
+  - Build Emergency sliders, Nominee register lists, Prepayment optimizers, and Scenario calculators.
+* Java Backend Tasks:
+  - Build endpoints saving Emergency configurations and Nominee tables in tenant DB schema.
+
+### REQ-013, REQ-014, REQ-015 & REQ-016: Retirement Planner, Slabs Comparator, 26AS Matching & Capital Gains
+* Scenarios:
+  - 1. Retirement & Buckets:
+       o Action: Inputs retirement ages, returns, expenses.
+       o Expected Result:
+         - Calculates target corpus, suggested monthly SIP, and 3-Bucket splits.
+  - 2. Side-by-side tax slabs optimizer:
+       o Action: Adjusts deduction variables (80C, 80D, NPS, Sec 24, HRA).
+       o Expected Result:
+         - Compares New Regime vs Old Regime (under FY 2025-26 rules), capping limits (80C at 1.5L, 80D at 75K, NPS at 50K, Sec 24 at 2L), recommending cheaper regime.
+  - 3. Form 26AS Matcher:
+       o Action: Adds TDS line with TAN.
+       o Expected Result:
+         - Automatically checks if 26AS matches books, highlighting match (green) vs mismatch (red) warning.
+  - 4. Capital Gains:
+       o Action: Logs asset sale.
+       o Expected Result:
+         - Calculates holding period, classifying trades: Equity (>1 yr LTCG @10% over 1.25L, else STCG @20%); Gold/Debt (>3 yrs LTCG @20% indexation, else STCG @30%).
+* React Frontend Tasks:
+  - Build Retirement Planner, Buckets, Tax optimizer slabs adjusters, Form 26AS Matcher, and Capital Gains calculators.
+  - Implement css media printing styles for unified statements.
+* Java Backend Tasks:
+  - Build backend endpoints saving planner variables, /api/tax/tds reconciler, and capital gains tax classifiers.
+
+### REQ-017, REQ-018 & REQ-019: Reports, Credit/Risk quiz & Profile Switcher
+* Scenarios:
+  - 1. Risk evaluation:
+       o Action: User submits 4 risk profile questions.
+       o Expected Result:
+         - Suggests asset split (Equity vs Debt/Liquid: Aggressive 80/20, Moderate-Aggressive 70/30, Moderate-Conservative 40/60, Conservative 20/80).
+  - 2. Credit score estimation:
+       o Action: User submits CIBIL query quiz.
+       o Expected Result:
+         - Computes estimated score (300-900) based on deductions/payments.
+  - 3. Financial Statement printing:
+       o Action: Clicks 'Print Financial Statement'.
+       o Expected Result:
+         - Opens system print-preview dialog formatted cleanly for paper.
+  - 4. Profile Switch:
+       o Action: User clicks switch on family profile card.
+       o Expected Result:
+         - AppContext changes activeEntityId.
+         - Dashboard and financial records update to selected user instantly.
+* React Frontend Tasks:
+  - Build Risk Profiler and Credit Score Estimator tabs in RiskAndReports.jsx.
+  - Implement CSS media print rules `@media print` in Finances.css/index.css to format printable grids.
+  - Build EntityPage.jsx managing switching, adding, editing, and deleting profiles.
+* Java Backend Tasks:
+  - Build POST /api/risk/profile and /api/risk/credit-score endpoints.
+  - Create GET /api/alerts compiling warnings (Q4 tax, 26AS discrepancies) dynamically.
+  - Build CRUD endpoints for /api/profiles mapping to Parent Schema profiles.

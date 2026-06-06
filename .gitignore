@@ -39,3 +39,13 @@ target/
 .env.test.local
 .env.production.local
 
+# Local Java/JDK folders
+.jdk*/
+.jdk17/
+**/build/
+**/.gradle/
+**/bin/
+**/.settings/
+**/.classpath
+**/.project
+

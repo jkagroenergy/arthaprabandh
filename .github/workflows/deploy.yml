@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - 'fincent-react-app/**'
+      - 'arthaprabandha-react-app/**'
       - '.github/workflows/deploy.yml'
 
 permissions:
@@ -23,18 +23,18 @@ jobs:
         with:
           node-version: 20
           cache: 'npm'
-          cache-dependency-path: fincent-react-app/package-lock.json
+          cache-dependency-path: arthaprabandha-react-app/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
-        working-directory: fincent-react-app
+        working-directory: arthaprabandha-react-app
 
       - name: Build React SPA
         run: npm run build
-        working-directory: fincent-react-app
+        working-directory: arthaprabandha-react-app
 
       - name: Deploy to GitHub Pages Branch
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: fincent-react-app/dist
+          folder: arthaprabandha-react-app/dist
           branch: gh-pages
