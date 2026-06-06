@@ -84,10 +84,19 @@ if git remote | grep -q "origin"; then
     echo -e "\n${BLUE}📤 Pushing changes to GitHub...${RESET}"
     if git push origin main; then
         echo -e "${GREEN}🚀 Perfect! Projects are in sync with GitHub!${RESET}"
+        echo -e "${GREEN}💡 Note: If you linked this GitHub repo to Vercel, it is now automatically deploying!${RESET}"
     else
         echo -e "${RED}❌ Push failed. Please check your network or GitHub permissions.${RESET}"
         exit 1
     fi
 else
     echo -e "\n${YELLOW}ℹ️  Changes saved locally. Configure a remote 'origin' to push to GitHub.${RESET}"
+fi
+
+# 7. Optional Vercel Direct Deploy
+echo -n -e "\n${BLUE}⚡ Would you like to deploy directly via Vercel CLI now? (y/N): ${RESET}"
+read -r DEPLOY_VERCEL
+if [[ "$DEPLOY_VERCEL" =~ ^[Yy]$ ]]; then
+    echo -e "${BLUE}📦 Starting Vercel deployment for arthaprabandha-react-app...${RESET}"
+    npx vercel --cwd arthaprabandha-react-app --prod
 fi
